@@ -4,7 +4,7 @@ import { getCkbNetwork } from "../backend";
 import { createSeedDatabase } from "../local/seed";
 import { getDataDir } from "../paths";
 import type { LocalDatabase } from "../types";
-import type { DataStore, RowOf, TableName } from "./types";
+import { primaryKeyColumn, type DataStore, type RowOf, type TableName } from "./types";
 
 const SCHEMA_VERSION = 1;
 
@@ -131,13 +131,16 @@ export async function withLocalStore<T>(fn: (store: DataStore) => Promise<T>): P
         return requireTable(table) as unknown as LocalDatabase[T];
       },
       async get<T extends TableName>(table: T, id: string): Promise<RowOf<T> | null> {
-        const row = requireTable(table).find((item) => item.id === id);
+        const key = primaryKeyColumn(table);
+        const row = requireTable(table).find((item) => item[key] === id);
         return (row ?? null) as RowOf<T> | null;
       },
       async insert<T extends TableName>(table: T, row: RowOf<T>): Promise<RowOf<T>> {
         const rows = requireTable(table);
-        if (rows.some((item) => item.id === (row as { id: string }).id)) {
-          throw new Error(`Duplicate id in ${table}: ${(row as { id: string }).id}`);
+        const key = primaryKeyColumn(table);
+        const keyValue = (row as unknown as Record<string, unknown>)[key];
+        if (rows.some((item) => item[key] === keyValue)) {
+          throw new Error(`Duplicate ${key} in ${table}: ${String(keyValue)}`);
         }
         rows.push(row as unknown as Record<string, unknown>);
         dirty = true;
@@ -154,15 +157,21 @@ export async function withLocalStore<T>(fn: (store: DataStore) => Promise<T>): P
         patch: Partial<RowOf<T>>,
       ): Promise<RowOf<T> | null> {
         const rows = requireTable(table);
-        const index = rows.findIndex((item) => item.id === id);
+        const key = primaryKeyColumn(table);
+        const index = rows.findIndex((item) => item[key] === id);
         if (index === -1) return null;
-        rows[index] = { ...rows[index], ...(patch as Record<string, unknown>) };
+        const patchRecord = patch as Record<string, unknown>;
+        if (key in patchRecord && patchRecord[key] !== id) {
+          throw new Error(`Cannot change primary key ${key} in ${table}.`);
+        }
+        rows[index] = { ...rows[index], ...patchRecord };
         dirty = true;
         return rows[index] as unknown as RowOf<T>;
       },
       async remove<T extends TableName>(table: T, id: string): Promise<void> {
         const rows = requireTable(table);
-        const index = rows.findIndex((item) => item.id === id);
+        const key = primaryKeyColumn(table);
+        const index = rows.findIndex((item) => item[key] === id);
         if (index !== -1) {
           rows.splice(index, 1);
           dirty = true;

@@ -1,6 +1,7 @@
 "use server";
 
 import { endLocalSession, startLocalSession, supabaseSignIn, supabaseSignOut } from "@/lib/auth";
+import { isDemoLoginBlocked } from "@/lib/auth-policy";
 import { isSupabaseBackend } from "@/lib/backend";
 import { DUMMY_PASSWORD_HASH, verifyPassword } from "@/lib/password";
 import { enforceRateLimit, rateLimitMessage } from "@/lib/rate-limit";
@@ -32,12 +33,21 @@ export async function loginAction(_prev: ActionState | null, formData: FormData)
   const parsed = parseWithSchema(loginSchema, { email, password });
   if (!parsed.ok) return parsed.state;
 
+  // Public demo credentials must never authenticate against production.
+  if (isDemoLoginBlocked(parsed.data.email)) {
+    return { ok: false, error: "Incorrect email or password." };
+  }
+
   try {
     if (isSupabaseBackend()) {
       const result = await supabaseSignIn(parsed.data.email, parsed.data.password);
       if (!result.ok) return { ok: false, error: "Incorrect email or password." };
       const session = await withStore((store) => store.get("users", result.userId));
       if (!session) return { ok: false, error: "Your account profile is missing. Contact support." };
+      if (isDemoLoginBlocked(session.email)) {
+        await supabaseSignOut();
+        return { ok: false, error: "Incorrect email or password." };
+      }
       if (session.status !== "active") {
         await supabaseSignOut();
         return { ok: false, error: "This account has been suspended. Contact support for help." };
@@ -57,6 +67,9 @@ export async function loginAction(_prev: ActionState | null, formData: FormData)
       const credential = credentials.find((row) => row.user_id === user.id);
       const valid = await verifyPassword(parsed.data.password, credential?.password_hash ?? DUMMY_PASSWORD_HASH);
       if (!valid) return { error: "Incorrect email or password." as const };
+      if (isDemoLoginBlocked(user.email)) {
+        return { error: "Incorrect email or password." as const };
+      }
       if (user.status !== "active") {
         return { error: "This account has been suspended. Contact support for help." as const };
       }

@@ -97,8 +97,10 @@ export async function storeProductImage(
       .from(PRODUCT_IMAGE_BUCKET)
       .upload(storagePath, buffer, { contentType: mime, upsert: false });
     if (error) throw new Error(`Image upload failed: ${error.message}`);
-    const { data } = admin.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(storagePath);
-    return { url: data.publicUrl, storagePath };
+    // The bucket is private. Serve the image through the app route, which
+    // validates the storage path and streams the object with the service role.
+    const base = `/api/files/product/${encodeURIComponent(filename)}`;
+    return { url: `${base}?path=${encodeURIComponent(storagePath)}`, storagePath };
   }
   const dir = path.join(getUploadsDir(), "products");
   await fs.mkdir(dir, { recursive: true });

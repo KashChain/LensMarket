@@ -1,4 +1,4 @@
-import { getCkbKesRate, getCkbNetwork, getMpesaMode } from "../backend";
+import { getCkbKesRate, getCkbNetwork, getMpesaMode, isPaymentSimulationAllowed } from "../backend";
 import {
   ADMIN_TRANSITIONS,
   BUYER_TRANSITIONS,
@@ -328,7 +328,9 @@ export async function createOrder(
       );
     }
     amountCkb = kesToCkb(total, getCkbKesRate());
-    paymentEnvironment = "production";
+    // In explicit development simulation mode, CKB orders are also marked as
+    // simulated so a simulated settlement can never touch a live order.
+    paymentEnvironment = isPaymentSimulationAllowed() ? "simulation" : "production";
   }
 
   const orderId = newId();
@@ -475,8 +477,36 @@ export async function settleSuccessfulPayment(
   if (payment.status === "successful") {
     return { settled: true, alreadySettled: true };
   }
+  if (payment.status !== "pending") {
+    return { settled: false, reason: "This payment attempt is no longer pending." };
+  }
+
+  // Duplicate-processing guard: one successful payment per order, even if two
+  // attempts are settled at the same time.
+  const existingSuccessful = (await store.all("payments")).find(
+    (row) => row.order_id === order.id && row.id !== payment.id && row.status === "successful",
+  );
+  if (existingSuccessful || order.payment_status === "successful") {
+    return { settled: true, alreadySettled: true };
+  }
   if (order.status !== "pending_payment") {
     return { settled: false, reason: "Order is no longer awaiting payment." };
+  }
+
+  // A simulated settlement must only touch an explicitly simulated order, and
+  // simulation must be enabled. A live settlement must never touch a simulated
+  // order. This blocks production orders from being settled by simulation.
+  if (input.environment === "simulation") {
+    if (!isPaymentSimulationAllowed()) {
+      throw new ServiceError("Payment simulation is disabled in this environment.");
+    }
+    if (order.payment_environment !== "simulation" || payment.environment !== "simulation") {
+      throw new ServiceError("A simulated payment cannot settle a live production order.");
+    }
+  } else {
+    if (payment.environment !== "production" || order.payment_environment !== "production") {
+      throw new ServiceError("A live payment cannot settle a simulated order.");
+    }
   }
 
   const now = nowIso();

@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { isProductionRuntime } from "./env";
 import type { CkbNetwork } from "./types";
 
 export type BackendKind = "supabase" | "local";
@@ -39,12 +41,25 @@ export function isLocalBackend(): boolean {
 }
 
 /**
- * Payment simulation is a development affordance. In local mode it is ON by
- * default; with Supabase it must be enabled explicitly. Every simulated
- * payment is permanently flagged `environment = simulation`.
+ * Payment simulation is a development-only affordance. It is disabled in
+ * production regardless of flags and must be enabled explicitly with
+ * PAYMENT_SIMULATION_MODE=true in development. Every simulated payment is
+ * permanently flagged `environment = simulation`.
  */
 export function isPaymentSimulationAllowed(): boolean {
-  const flag = process.env.PAYMENT_SIMULATION_MODE?.toLowerCase();
+  if (isProductionRuntime()) return false;
+  const flag = process.env.PAYMENT_SIMULATION_MODE?.trim().toLowerCase();
+  return flag === "true" || flag === "1" || flag === "on";
+}
+
+/**
+ * Demo accounts and the demo credentials panel are only available in
+ * development with the local driver. They are always off in production and
+ * whenever Supabase is the active backend.
+ */
+export function isDemoModeAllowed(): boolean {
+  if (isProductionRuntime()) return false;
+  const flag = process.env.LENSMARKET_DEMO_MODE?.trim().toLowerCase();
   if (flag === "false" || flag === "0" || flag === "off") return false;
   if (flag === "true" || flag === "1" || flag === "on") return true;
   return isLocalBackend();
@@ -111,15 +126,35 @@ export function getAppUrl(): string {
   return "http://localhost:3000";
 }
 
-/** Auth signing secret for the local driver. Supabase Auth manages its own secrets. */
+/**
+ * Auth signing secret for the local driver. Supabase Auth manages its own
+ * secrets. Production requires a strong AUTH_SECRET and fails closed if it is
+ * missing. Development without AUTH_SECRET uses an ephemeral per-process
+ * secret instead of a hardcoded fallback.
+ */
+let ephemeralDevelopmentSecret: string | null = null;
+
 export function getLocalAuthSecret(): string {
   const secret = process.env.AUTH_SECRET?.trim();
-  if (secret) return secret;
-  if (process.env.NODE_ENV === "production" && isSupabaseBackend() === false) {
-    // Keep local production builds usable for demos, but make the risk explicit in logs.
-    console.warn("[LensMarket] AUTH_SECRET is not set; using the local development fallback secret.");
+  if (secret && secret.length >= 32) return secret;
+  if (isProductionRuntime()) {
+    throw new Error(
+      "AUTH_SECRET must be set to a strong secret of at least 32 characters in production.",
+    );
   }
-  return "lensmarket-local-development-secret-change-me";
+  if (secret) {
+    console.warn(
+      "[LensMarket] AUTH_SECRET is shorter than 32 characters; use a stronger secret outside development.",
+    );
+    return secret;
+  }
+  if (!ephemeralDevelopmentSecret) {
+    ephemeralDevelopmentSecret = randomBytes(32).toString("hex");
+  }
+  console.warn(
+    "[LensMarket] AUTH_SECRET is not set; using an ephemeral development secret. Sessions reset when the server restarts.",
+  );
+  return ephemeralDevelopmentSecret;
 }
 
 export function getRuntimeModeSummary() {

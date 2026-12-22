@@ -4,6 +4,22 @@ export type TableName = Exclude<keyof LocalDatabase, "schema_version">;
 export type RowOf<T extends TableName> = LocalDatabase[T][number];
 
 /**
+ * Tables whose primary identifier is not the conventional `id` column.
+ * Both the local JSON driver and the Supabase driver use this mapping so
+ * get/update/remove address the right row.
+ */
+export const PRIMARY_KEY_COLUMNS: Partial<Record<TableName, string>> = {
+  credentials: "user_id",
+  individual_profiles: "user_id",
+  business_profiles: "user_id",
+  seller_reputation: "seller_id",
+};
+
+export function primaryKeyColumn(table: TableName): string {
+  return PRIMARY_KEY_COLUMNS[table] ?? "id";
+}
+
+/**
  * Small data-access abstraction shared by the local JSON driver and the
  * Supabase driver. Services are written once against this interface.
  *

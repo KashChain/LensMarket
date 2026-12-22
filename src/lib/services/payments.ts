@@ -127,6 +127,12 @@ export async function initiateMpesaPayment(
     if (!isPaymentSimulationAllowed()) {
       return { ok: false, error: "M-Pesa is unavailable and payment simulation is disabled." };
     }
+    if (order.payment_environment !== "simulation") {
+      return {
+        ok: false,
+        error: "This order requires a live payment and cannot be paid with simulated money.",
+      };
+    }
     await cancelPendingAttempts("Superseded by a new simulated payment attempt.");
     const paymentId = newId();
     await store.insert("payments", {
@@ -311,6 +317,9 @@ export async function simulateMpesaOutcome(
   }
   if (order.payment_method !== "mpesa") {
     return { ok: false, error: "This order is not an M-Pesa order." };
+  }
+  if (order.payment_environment !== "simulation") {
+    return { ok: false, error: "Simulated payment cannot settle a live production order." };
   }
   if (order.status !== "pending_payment") {
     return { ok: false, error: `This order is already "${ORDER_STATUS_LABELS[order.status]}".` };
@@ -664,14 +673,31 @@ export interface MpesaCallbackHttpResult {
 }
 
 /**
- * Handles a Daraja STK callback. The callback itself is unauthenticated apart
- * from the secret query token, so it NEVER settles an order directly: it
- * stores the payload and reconciles through STK Query before money is
- * considered received.
+ * Optional source-IP allowlist for the callback endpoint. Daraja does not sign
+ * callback payloads, so operators can restrict callers to Safaricom IP ranges
+ * with MPESA_CALLBACK_ALLOWED_IPS (comma-separated).
+ */
+function isCallbackIpAllowed(ip: string | null | undefined): boolean {
+  const configured = process.env.MPESA_CALLBACK_ALLOWED_IPS?.trim();
+  if (!configured) return true;
+  if (!ip) return false;
+  const allowed = configured
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return allowed.includes(ip.trim());
+}
+
+/**
+ * Handles a Daraja STK callback. The callback is authenticated with the shared
+ * secret token (and an optional IP allowlist), and it NEVER settles an order
+ * directly: it stores the payload and reconciles through STK Query before
+ * money is considered received.
  */
 export async function processMpesaCallback(
   token: string | null,
   payload: unknown,
+  options: { ip?: string | null } = {},
 ): Promise<MpesaCallbackHttpResult> {
   const secret = process.env.MPESA_CALLBACK_SECRET?.trim();
   if (!secret) {
@@ -679,6 +705,9 @@ export async function processMpesaCallback(
   }
   if (!token || !safeEqual(token, secret)) {
     return { httpStatus: 401, body: { ResultCode: 1, ResultDesc: "Unauthorized callback." } };
+  }
+  if (!isCallbackIpAllowed(options.ip)) {
+    return { httpStatus: 401, body: { ResultCode: 1, ResultDesc: "Unauthorized callback source." } };
   }
   const parsed = extractStkCallback(payload);
   if (!parsed) {
@@ -865,6 +894,9 @@ export async function simulateCkbPayment(
   }
   if (order.payment_method !== "ckb") {
     return { ok: false, error: "This order is not a CKB order." };
+  }
+  if (order.payment_environment !== "simulation") {
+    return { ok: false, error: "Simulated payment cannot settle a live production order." };
   }
   if (order.status !== "pending_payment") {
     return { ok: false, error: `This order is already "${ORDER_STATUS_LABELS[order.status]}".` };

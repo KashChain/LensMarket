@@ -9,7 +9,7 @@ import {
   registerPhotographerAction,
   registerShopAction,
 } from "@/app/actions/auth";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, type DemoAccount } from "@/lib/demo";
+import type { DemoAccount, DemoLoginConfig } from "@/lib/demo";
 import { KENYAN_LOCATIONS } from "@/lib/constants";
 import { Field, FormAlert, SubmitButton } from "./form-controls";
 
@@ -22,7 +22,7 @@ function useRedirectOnSuccess(redirectTo: string | undefined) {
   }, [redirectTo, router]);
 }
 
-export function LoginForm({ next, showDemo = false }: { next?: string; showDemo?: boolean }) {
+export function LoginForm({ next, demo }: { next?: string; demo?: DemoLoginConfig }) {
   const [state, formAction, pending] = useActionState(loginAction, null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,8 +30,9 @@ export function LoginForm({ next, showDemo = false }: { next?: string; showDemo?
   const errors = state?.fieldErrors ?? {};
 
   function fillDemo(account: DemoAccount) {
+    if (!demo) return;
     setEmail(account.email);
-    setPassword(DEMO_PASSWORD);
+    setPassword(demo.password);
   }
 
   return (
@@ -73,7 +74,7 @@ export function LoginForm({ next, showDemo = false }: { next?: string; showDemo?
         </p>
       </form>
 
-      {showDemo ? (
+      {demo ? (
         <div className="rounded-2xl border border-dashed border-brand-strong/40 bg-brand-soft/50 p-4">
           <div className="mb-3 flex items-center gap-2">
             <KeyRound width={16} height={16} className="text-brand-strong" />
@@ -81,11 +82,11 @@ export function LoginForm({ next, showDemo = false }: { next?: string; showDemo?
           </div>
           <p className="mb-3 text-xs leading-relaxed text-ink/60">
             These accounts exist only in the seeded demo database. Password for all:{" "}
-            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-ink">{DEMO_PASSWORD}</code>. Click
+            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-ink">{demo.password}</code>. Click
             one to fill the form.
           </p>
           <div className="grid gap-1.5 sm:grid-cols-2">
-            {DEMO_ACCOUNTS.map((account) => (
+            {demo.accounts.map((account) => (
               <button
                 key={account.email}
                 type="button"

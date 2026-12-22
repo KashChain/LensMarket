@@ -1,6 +1,6 @@
 import { createAdminClient } from "../supabase/admin";
 import type { LocalDatabase } from "../types";
-import type { DataStore, RowOf, TableName } from "./types";
+import { primaryKeyColumn, type DataStore, type RowOf, type TableName } from "./types";
 
 const PAGE_SIZE = 1000;
 
@@ -45,7 +45,8 @@ export async function withSupabaseStore<T>(fn: (store: DataStore) => Promise<T>)
     },
     async get<T extends TableName>(table: T, id: string): Promise<RowOf<T> | null> {
       const rows = await loadTable(table);
-      const row = rows.find((item) => item.id === id);
+      const key = primaryKeyColumn(table);
+      const row = rows.find((item) => item[key] === id);
       return (row ?? null) as RowOf<T> | null;
     },
     async insert<T extends TableName>(table: T, row: RowOf<T>): Promise<RowOf<T>> {
@@ -78,25 +79,31 @@ export async function withSupabaseStore<T>(fn: (store: DataStore) => Promise<T>)
       id: string,
       patch: Partial<RowOf<T>>,
     ): Promise<RowOf<T> | null> {
+      const key = primaryKeyColumn(table);
+      const patchRecord = patch as Record<string, unknown>;
+      if (key in patchRecord && patchRecord[key] !== id) {
+        throw new Error(`Cannot change primary key ${key} in ${table}.`);
+      }
       const { data, error } = await client
         .from(table)
         .update(patch as never)
-        .eq("id", id)
+        .eq(key, id)
         .select("*")
         .maybeSingle();
       if (error) throw new Error(`Supabase update failed for ${table}: ${error.message}`);
       const rows = await loadTable(table);
-      const index = rows.findIndex((item) => item.id === id);
+      const index = rows.findIndex((item) => item[key] === id);
       if (!data) return null;
       const updated = data as unknown as Record<string, unknown>;
       if (index !== -1) rows[index] = updated;
       return updated as unknown as RowOf<T>;
     },
     async remove<T extends TableName>(table: T, id: string): Promise<void> {
-      const { error } = await client.from(table).delete().eq("id", id);
+      const key = primaryKeyColumn(table);
+      const { error } = await client.from(table).delete().eq(key, id);
       if (error) throw new Error(`Supabase delete failed for ${table}: ${error.message}`);
       const rows = await loadTable(table);
-      const index = rows.findIndex((item) => item.id === id);
+      const index = rows.findIndex((item) => item[key] === id);
       if (index !== -1) rows.splice(index, 1);
     },
   };

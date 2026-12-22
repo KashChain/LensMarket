@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "seed:supabase": "tsx scripts/seed-supabase.ts",
+    "check:env": "tsx scripts/check-env.ts"
   },
   "dependencies": {
     "@ckb-ccc/connector-react": "^2.3.3",

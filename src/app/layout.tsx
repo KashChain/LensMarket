@@ -50,11 +50,11 @@ export const metadata: Metadata = {
 
 const FALLBACK_MODE: FooterModeProps = {
   backend: "local",
-  mpesaMode: "simulation",
+  mpesaMode: "unavailable",
   ckbNetwork: "testnet",
-  anchorMode: "simulated",
-  paymentSimulation: true,
-  isLocalDemoData: true,
+  anchorMode: "off",
+  paymentSimulation: false,
+  isLocalDemoData: false,
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
