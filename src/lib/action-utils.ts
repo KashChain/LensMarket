@@ -42,8 +42,16 @@ export function zodFailure(error: ZodError): ActionState {
   };
 }
 
-/** Converts thrown errors into a safe ActionState without leaking internals. */
-export function failureState(error: unknown, fallback = "Something went wrong. Please try again."): ActionState {
+/**
+ * Converts thrown errors into a safe ActionState without leaking internals.
+ * Business-rule ServiceErrors are shown to the user; unexpected errors are
+ * logged on the server with the given context and replaced by a safe message.
+ */
+export function failureState(
+  error: unknown,
+  fallback = "Something went wrong. Please try again.",
+  context?: string,
+): ActionState {
   if (error instanceof ServiceError) {
     return {
       ok: false,
@@ -52,7 +60,8 @@ export function failureState(error: unknown, fallback = "Something went wrong. P
     };
   }
   if (error instanceof ZodError) return zodFailure(error);
-  console.error("[LensMarket] Action failed:", error);
+  const label = context ? `[LensMarket] ${context} failed:` : "[LensMarket] Action failed:";
+  console.error(label, error);
   return { ok: false, error: fallback };
 }
 

@@ -127,6 +127,10 @@ export async function registerPhotographerAction(
     if (isSupabaseBackend()) {
       const result = await supabaseSignIn(parsed.data.email, parsed.data.password);
       if (!result.ok) {
+        console.warn("[LensMarket] Photographer registered but sign-in failed:", {
+          userId,
+          reason: result.error,
+        });
         return {
           ok: true,
           message: "Account created. Please sign in.",
@@ -136,10 +140,19 @@ export async function registerPhotographerAction(
     } else {
       await startLocalSession(userId);
     }
-    await touchLastLogin(userId);
+    try {
+      await touchLastLogin(userId);
+    } catch (error) {
+      // The account already exists; do not report a failed registration for this.
+      console.warn("[LensMarket] Could not update last_login_at after registration:", error);
+    }
     return { ok: true, message: "Welcome to LensMarket!", redirectTo: "/dashboard" };
   } catch (error) {
-    return failureState(error, "We could not create your account right now. Please try again.");
+    return failureState(
+      error,
+      "We could not create your account right now. Please try again.",
+      "registerPhotographer",
+    );
   }
 }
 
@@ -205,12 +218,21 @@ export async function registerShopAction(
     if (isSupabaseBackend()) {
       const result = await supabaseSignIn(parsed.data.email, parsed.data.password);
       if (!result.ok) {
+        console.warn("[LensMarket] Shop registered but sign-in failed:", {
+          userId,
+          reason: result.error,
+        });
         return { ok: true, message: "Shop account created. Please sign in.", redirectTo: "/login" };
       }
     } else {
       await startLocalSession(userId);
     }
-    await touchLastLogin(userId);
+    try {
+      await touchLastLogin(userId);
+    } catch (error) {
+      // The account already exists; do not report a failed registration for this.
+      console.warn("[LensMarket] Could not update last_login_at after registration:", error);
+    }
     return {
       ok: true,
       message: "Shop account created. Your documents are pending administrator review.",
@@ -218,6 +240,10 @@ export async function registerShopAction(
     };
   } catch (error) {
     if (error instanceof ServiceError) return failureState(error);
-    return failureState(error, "We could not create your shop account right now. Please try again.");
+    return failureState(
+      error,
+      "We could not create your shop account right now. Please try again.",
+      "registerShop",
+    );
   }
 }

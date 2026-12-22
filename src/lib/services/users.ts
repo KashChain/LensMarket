@@ -214,6 +214,18 @@ async function ensureEmailAvailable(email: string): Promise<void> {
   });
 }
 
+function isDuplicateAuthEmailError(error: { code?: string; message?: string } | null): boolean {
+  const code = (error?.code ?? "").toLowerCase();
+  const message = (error?.message ?? "").toLowerCase();
+  return (
+    code === "email_exists" ||
+    code === "user_already_exists" ||
+    message.includes("already been registered") ||
+    message.includes("already registered") ||
+    message.includes("already exists")
+  );
+}
+
 async function createSupabaseAuthUser(
   email: string,
   password: string,
@@ -229,10 +241,19 @@ async function createSupabaseAuthUser(
     user_metadata: { full_name: fullName, role },
   });
   if (error || !data.user) {
-    const message = error?.message?.toLowerCase().includes("already")
-      ? "An account with this email already exists. Try signing in instead."
-      : `Could not create the account: ${error?.message ?? "unknown error"}`;
-    throw new ServiceError(message, "email");
+    // Keep provider diagnostics in server logs only. Never send raw auth
+    // provider messages to the browser.
+    console.error("[LensMarket] Supabase auth user creation failed:", {
+      email,
+      role,
+      code: error?.code,
+      status: error?.status,
+      message: error?.message,
+    });
+    if (isDuplicateAuthEmailError(error)) {
+      throw new ServiceError("An account with this email already exists. Try signing in instead.", "email");
+    }
+    throw new Error("Could not create the authentication account.");
   }
   return data.user.id;
 }
@@ -240,19 +261,47 @@ async function createSupabaseAuthUser(
 async function cleanupSupabaseAuthUser(userId: string | null): Promise<void> {
   if (!userId || !isSupabaseBackend()) return;
   try {
-    await createAdminClient().auth.admin.deleteUser(userId);
+    const { error } = await createAdminClient().auth.admin.deleteUser(userId);
+    if (error) {
+      console.error("[LensMarket] Failed to roll back Supabase auth user", userId, error.message);
+    }
   } catch (error) {
-    console.warn("[LensMarket] Failed to roll back Supabase auth user", userId, error);
+    console.error("[LensMarket] Failed to roll back Supabase auth user", userId, error);
   }
+}
+
+/**
+ * Best-effort rollback for a failed Supabase registration. Removes any rows
+ * written by the partial registration, then deletes the Supabase Auth user.
+ * The local driver rolls back its in-memory snapshot automatically.
+ */
+async function rollbackSupabaseRegistration(
+  userId: string | null,
+  profileTable: "individual_profiles" | "business_profiles",
+): Promise<void> {
+  if (!userId || !isSupabaseBackend()) return;
+  try {
+    await withStore(async (store) => {
+      await store.remove("seller_reputation", userId);
+      await store.remove(profileTable, userId);
+      await store.remove("credentials", userId);
+      await store.remove("users", userId);
+    });
+  } catch (error) {
+    console.error("[LensMarket] Failed to roll back registration rows for auth user", userId, error);
+  }
+  await cleanupSupabaseAuthUser(userId);
 }
 
 export async function registerPhotographer(input: PhotographerRegistrationInput): Promise<string> {
   await ensureEmailAvailable(input.email);
-  const authUserId = await createSupabaseAuthUser(input.email, input.password, input.full_name, "photographer");
-  const now = new Date().toISOString();
-  const passwordHash = authUserId ? null : await hashPassword(input.password);
+  let authUserId: string | null = null;
 
   try {
+    authUserId = await createSupabaseAuthUser(input.email, input.password, input.full_name, "photographer");
+    const now = new Date().toISOString();
+    const passwordHash = authUserId ? null : await hashPassword(input.password);
+
     return await withStore(async (store) => {
       const users = await store.all("users");
       if (users.some((user) => user.email.toLowerCase() === input.email.toLowerCase())) {
@@ -291,7 +340,7 @@ export async function registerPhotographer(input: PhotographerRegistrationInput)
       return userId;
     });
   } catch (error) {
-    await cleanupSupabaseAuthUser(authUserId);
+    await rollbackSupabaseRegistration(authUserId, "individual_profiles");
     throw error;
   }
 }
@@ -316,11 +365,13 @@ export async function registerShop(
     throw new ServiceError("Upload at least one business document (registration certificate or KRA PIN).", "documents");
   }
   await ensureEmailAvailable(input.email);
-  const authUserId = await createSupabaseAuthUser(input.email, input.password, input.full_name, "camera_shop");
-  const now = new Date().toISOString();
-  const passwordHash = authUserId ? null : await hashPassword(input.password);
+  let authUserId: string | null = null;
 
   try {
+    authUserId = await createSupabaseAuthUser(input.email, input.password, input.full_name, "camera_shop");
+    const now = new Date().toISOString();
+    const passwordHash = authUserId ? null : await hashPassword(input.password);
+
     return await withStore(async (store) => {
       const userId = authUserId ?? newId();
       const slug = await uniqueBusinessSlug(store, input.business_name);
@@ -379,7 +430,7 @@ export async function registerShop(
       return userId;
     });
   } catch (error) {
-    await cleanupSupabaseAuthUser(authUserId);
+    await rollbackSupabaseRegistration(authUserId, "business_profiles");
     throw error;
   }
 }
