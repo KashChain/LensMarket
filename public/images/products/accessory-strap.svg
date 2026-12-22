@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Quick-release camera strap">
+  <defs>
+    <linearGradient id="bg7" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6f1e7"/>
+      <stop offset="0.6" stop-color="#e9e0cf"/>
+      <stop offset="1" stop-color="#cbbda7"/>
+    </linearGradient>
+    <linearGradient id="webbing" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#15181a"/>
+      <stop offset="0.5" stop-color="#343a3d"/>
+      <stop offset="1" stop-color="#111415"/>
+    </linearGradient>
+    <linearGradient id="orange7" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb53d"/>
+      <stop offset="1" stop-color="#d67b06"/>
+    </linearGradient>
+    <radialGradient id="shadow7" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#5a4a35" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#5a4a35" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg7)"/>
+  <ellipse cx="600" cy="770" rx="470" ry="60" fill="url(#shadow7)"/>
+  <!-- strap loop -->
+  <path d="M250 360 C360 120 840 120 950 360 C1010 520 870 650 740 650 L460 650 C330 650 190 520 250 360 Z" fill="none" stroke="url(#webbing)" stroke-width="88" stroke-linejoin="round"/>
+  <path d="M250 360 C360 120 840 120 950 360 C1010 520 870 650 740 650 L460 650 C330 650 190 520 250 360 Z" fill="none" stroke="#f5a623" stroke-width="6" stroke-dasharray="2 22" stroke-linecap="round" opacity="0.9"/>
+  <path d="M330 400 C400 240 800 240 870 400" fill="none" stroke="#596164" stroke-width="4" opacity="0.55"/>
+  <!-- anchor links -->
+  <g transform="rotate(-18 420 650)">
+    <circle cx="420" cy="650" r="52" fill="none" stroke="#1b1f21" stroke-width="22"/>
+    <circle cx="420" cy="650" r="52" fill="none" stroke="#f5a623" stroke-width="5"/>
+    <circle cx="420" cy="650" r="16" fill="#1b1f21"/>
+  </g>
+  <g transform="rotate(18 780 650)">
+    <circle cx="780" cy="650" r="52" fill="none" stroke="#1b1f21" stroke-width="22"/>
+    <circle cx="780" cy="650" r="52" fill="none" stroke="#f5a623" stroke-width="5"/>
+    <circle cx="780" cy="650" r="16" fill="#1b1f21"/>
+  </g>
+  <!-- adjuster -->
+  <g transform="rotate(-8 600 724)">
+    <rect x="522" y="690" width="156" height="68" rx="20" fill="url(#orange7)"/>
+    <rect x="548" y="710" width="104" height="28" rx="12" fill="#171a1b"/>
+    <path d="M566 724 H634" stroke="#f5a623" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <text x="600" y="850" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="10" fill="#6d6253">SLIDE · QUICK RELEASE</text>
+</svg>

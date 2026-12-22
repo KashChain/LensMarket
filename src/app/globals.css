@@ -1,0 +1,203 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #111312;
+  --color-ink-soft: #1b1e1c;
+  --color-ink-muted: #2a2e2b;
+  --color-paper: #f6f4ef;
+  --color-paper-warm: #ede8dd;
+  --color-line: #e2ddd2;
+  --color-line-dark: #343936;
+  --color-brand: #f5a623;
+  --color-brand-strong: #d98806;
+  --color-brand-soft: #fff2d6;
+  --color-success: #18794e;
+  --color-success-soft: #e5f5ec;
+  --color-danger: #c0392b;
+  --color-danger-soft: #fdecea;
+  --color-info: #1d5f9f;
+  --color-info-soft: #e8f1fb;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --background: #f6f4ef;
+  --foreground: #111312;
+  color-scheme: light;
+}
+
+* {
+  border-color: var(--color-line);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #f5a623;
+  color: #111312;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.03em;
+  }
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .container-page {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .container-page {
+      padding-inline: 2rem;
+    }
+  }
+
+  .field {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-line);
+    background: #fff;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.925rem;
+    color: var(--color-ink);
+    outline: none;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .field::placeholder {
+    color: #8b8f8c;
+  }
+
+  .field:focus {
+    border-color: var(--color-brand-strong);
+    box-shadow: 0 0 0 3px rgb(245 166 35 / 0.2);
+  }
+
+  .field-dark {
+    background: rgb(255 255 255 / 0.06);
+    border-color: var(--color-line-dark);
+    color: #fff;
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: #3f4441;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .card {
+    border-radius: 1rem;
+    border: 1px solid var(--color-line);
+    background: #fff;
+  }
+
+  .prose-copy p {
+    margin-bottom: 1rem;
+    line-height: 1.75;
+    color: #444a46;
+  }
+
+  .prose-copy h2 {
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .prose-copy h3 {
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .prose-copy ul {
+    margin-bottom: 1rem;
+    list-style: disc;
+    padding-left: 1.25rem;
+    color: #444a46;
+    line-height: 1.75;
+  }
+}
+
+/* Subtle grid used in dark sections */
+.bg-grid-dark {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  opacity: 0.4;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #e9e5dc;
+}
+
+.skeleton::after {
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+  animation: shimmer 1.4s infinite;
+  content: "";
+}

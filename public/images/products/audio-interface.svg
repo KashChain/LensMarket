@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="USB audio recording interface">
+  <defs>
+    <linearGradient id="bg8" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1714"/>
+      <stop offset="0.55" stop-color="#2d2319"/>
+      <stop offset="1" stop-color="#100e0c"/>
+    </linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb33c"/>
+      <stop offset="1" stop-color="#d57b06"/>
+    </linearGradient>
+    <linearGradient id="knob" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4b4f52"/>
+      <stop offset="0.5" stop-color="#1a1d1f"/>
+      <stop offset="1" stop-color="#0c0e0f"/>
+    </linearGradient>
+    <radialGradient id="halo8" cx="50%" cy="42%" r="55%">
+      <stop offset="0" stop-color="#f5a623" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#f5a623" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg8)"/>
+  <circle cx="600" cy="410" r="460" fill="url(#halo8)"/>
+  <ellipse cx="600" cy="760" rx="430" ry="46" fill="#000" opacity="0.45"/>
+  <g transform="rotate(-4 600 470)">
+    <rect x="190" y="250" width="820" height="380" rx="52" fill="url(#box)"/>
+    <rect x="214" y="274" width="772" height="332" rx="38" fill="none" stroke="#8c5203" stroke-width="5" opacity="0.65"/>
+    <!-- inputs -->
+    <circle cx="330" cy="430" r="82" fill="#141719"/>
+    <circle cx="330" cy="430" r="58" fill="#090b0c"/>
+    <circle cx="330" cy="430" r="14" fill="#f5a623"/>
+    <g fill="#3d4346">
+      <circle cx="268" cy="430" r="7"/>
+      <circle cx="392" cy="430" r="7"/>
+      <circle cx="330" cy="368" r="7"/>
+    </g>
+    <circle cx="560" cy="430" r="82" fill="#141719"/>
+    <circle cx="560" cy="430" r="58" fill="#090b0c"/>
+    <circle cx="560" cy="430" r="14" fill="#f5a623"/>
+    <g fill="#3d4346">
+      <circle cx="498" cy="430" r="7"/>
+      <circle cx="622" cy="430" r="7"/>
+      <circle cx="560" cy="368" r="7"/>
+    </g>
+    <!-- knobs -->
+    <g>
+      <circle cx="800" cy="380" r="62" fill="url(#knob)" stroke="#0c0e0f" stroke-width="5"/>
+      <path d="M800 380 L836 338" stroke="#f5a623" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="930" cy="380" r="48" fill="url(#knob)" stroke="#0c0e0f" stroke-width="5"/>
+      <path d="M930 380 L958 348" stroke="#f5a623" stroke-width="8" stroke-linecap="round"/>
+    </g>
+    <!-- meter -->
+    <rect x="710" y="492" width="250" height="20" rx="10" fill="#3a2607"/>
+    <rect x="710" y="492" width="170" height="20" rx="10" fill="#18140e"/>
+    <circle cx="290" cy="560" r="10" fill="#4ade80"/>
+    <text x="318" y="568" font-family="Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="4" fill="#2a1b04">USB-C AUDIO INTERFACE</text>
+    <text x="760" y="568" font-family="Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="4" fill="#2a1b04">2-IN / 2-OUT</text>
+  </g>
+  <path d="M620 640 C640 710 700 730 760 760 C820 790 860 820 880 860" fill="none" stroke="#0b0c0d" stroke-width="16" stroke-linecap="round"/>
+  <rect x="860" y="842" width="58" height="38" rx="9" fill="#1a1d1f" transform="rotate(24 889 861)"/>
+</svg>

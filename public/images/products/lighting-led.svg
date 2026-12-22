@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="LED video light panel on a stand">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12181a"/>
+      <stop offset="0.6" stop-color="#1f2c2f"/>
+      <stop offset="1" stop-color="#0e1213"/>
+    </linearGradient>
+    <radialGradient id="glow2" cx="50%" cy="40%" r="50%">
+      <stop offset="0" stop-color="#ffd58a" stop-opacity="0.8"/>
+      <stop offset="0.5" stop-color="#f5a623" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#f5a623" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="led" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8e8"/>
+      <stop offset="1" stop-color="#ffbf5e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg2)"/>
+  <circle cx="600" cy="330" r="430" fill="url(#glow2)"/>
+  <path d="M600 360 L1000 900 H200 Z" fill="#ffd17a" opacity="0.06"/>
+  <!-- stand -->
+  <rect x="590" y="450" width="20" height="330" rx="7" fill="#1a1c1d"/>
+  <rect x="590" y="448" width="20" height="330" rx="7" fill="none" stroke="#4d5457" stroke-width="3"/>
+  <rect x="572" y="560" width="56" height="20" rx="7" fill="#262b2d"/>
+  <rect x="572" y="650" width="56" height="20" rx="7" fill="#262b2d"/>
+  <path d="M600 760 L462 872 M600 760 L738 872 M600 760 L600 884" stroke="#111516" stroke-width="22" stroke-linecap="round"/>
+  <path d="M600 760 L462 872 M600 760 L738 872 M600 760 L600 884" stroke="#3c4447" stroke-width="6" stroke-linecap="round"/>
+  <rect x="560" y="436" width="80" height="42" rx="9" fill="#171b1c"/>
+  <!-- LED panel -->
+  <g transform="rotate(6 600 290)">
+    <rect x="340" y="100" width="520" height="360" rx="34" fill="#131718"/>
+    <rect x="364" y="124" width="472" height="312" rx="22" fill="url(#led)"/>
+    <g stroke="#e7b25a" stroke-width="5" opacity="0.55">
+      <path d="M364 202 H836 M364 280 H836 M364 358 H836"/>
+      <path d="M482 124 V436 M600 124 V436 M718 124 V436"/>
+    </g>
+    <rect x="340" y="100" width="520" height="360" rx="34" fill="none" stroke="#3a4245" stroke-width="5"/>
+    <circle cx="600" cy="435" r="16" fill="#22282a" stroke="#4f595d" stroke-width="5"/>
+  </g>
+  <ellipse cx="600" cy="888" rx="250" ry="18" fill="#000" opacity="0.4"/>
+</svg>

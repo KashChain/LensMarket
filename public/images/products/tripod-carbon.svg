@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Professional carbon fibre tripod">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f1ea"/>
+      <stop offset="0.62" stop-color="#e7e1d5"/>
+      <stop offset="1" stop-color="#cfc7b8"/>
+    </linearGradient>
+    <linearGradient id="leg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#101112"/>
+      <stop offset="0.5" stop-color="#4b4e50"/>
+      <stop offset="1" stop-color="#131415"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8b83d"/>
+      <stop offset="1" stop-color="#c97805"/>
+    </linearGradient>
+    <radialGradient id="bgGlow" cx="50%" cy="35%" r="60%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg3)"/>
+  <circle cx="600" cy="270" r="480" fill="url(#bgGlow)"/>
+  <!-- legs -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M560 350 L320 822" stroke="url(#leg)" stroke-width="38"/>
+    <path d="M640 350 L880 822" stroke="url(#leg)" stroke-width="38"/>
+    <path d="M600 360 L600 850" stroke="url(#leg)" stroke-width="36"/>
+    <path d="M560 350 L320 822" stroke="#6e7376" stroke-width="5" opacity="0.6"/>
+    <path d="M640 350 L880 822" stroke="#6e7376" stroke-width="5" opacity="0.6"/>
+    <!-- leg locks -->
+    <rect x="466" y="518" width="66" height="26" rx="10" fill="url(#amber)" transform="rotate(24 500 530)"/>
+    <rect x="404" y="650" width="58" height="22" rx="9" fill="#1d1f20" transform="rotate(24 430 660)"/>
+    <rect x="668" y="518" width="66" height="26" rx="10" fill="url(#amber)" transform="rotate(-24 700 530)"/>
+    <rect x="738" y="650" width="58" height="22" rx="9" fill="#1d1f20" transform="rotate(-24 760 660)"/>
+    <rect x="567" y="590" width="66" height="24" rx="10" fill="url(#amber)"/>
+    <!-- feet -->
+    <circle cx="320" cy="826" r="25" fill="#161718"/>
+    <circle cx="880" cy="826" r="25" fill="#161718"/>
+    <circle cx="600" cy="854" r="25" fill="#161718"/>
+  </g>
+  <!-- centre column + head -->
+  <rect x="570" y="250" width="60" height="200" rx="16" fill="#17191a"/>
+  <rect x="570" y="250" width="60" height="200" rx="16" fill="none" stroke="#4c5154" stroke-width="4"/>
+  <rect x="554" y="300" width="92" height="44" rx="12" fill="#202325"/>
+  <rect x="480" y="190" width="240" height="100" rx="34" fill="#131516"/>
+  <rect x="500" y="206" width="200" height="66" rx="24" fill="none" stroke="#42484b" stroke-width="5"/>
+  <circle cx="600" cy="240" r="28" fill="url(#amber)"/>
+  <circle cx="600" cy="240" r="13" fill="#18191a"/>
+  <path d="M430 180 H770" stroke="#141617" stroke-width="30" stroke-linecap="round"/>
+  <rect x="530" y="140" width="140" height="42" rx="14" fill="#1b1e20"/>
+  <ellipse cx="600" cy="868" rx="310" ry="22" fill="#5f574b" opacity="0.28"/>
+</svg>

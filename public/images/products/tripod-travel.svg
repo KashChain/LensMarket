@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Compact travel tripod">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b2220"/>
+      <stop offset="0.6" stop-color="#263430"/>
+      <stop offset="1" stop-color="#121716"/>
+    </linearGradient>
+    <radialGradient id="spot" cx="50%" cy="34%" r="58%">
+      <stop offset="0" stop-color="#e9f5ea" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#e9f5ea" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="leg4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0c0e0e"/>
+      <stop offset="0.5" stop-color="#5a625f"/>
+      <stop offset="1" stop-color="#0e1110"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f9c458"/>
+      <stop offset="1" stop-color="#cf820c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg4)"/>
+  <circle cx="600" cy="330" r="470" fill="url(#spot)"/>
+  <!-- folded/compact style tripod leaning -->
+  <g transform="rotate(-10 600 450)">
+    <path d="M540 190 L410 810" stroke="url(#leg4)" stroke-width="32" stroke-linecap="round"/>
+    <path d="M600 190 L600 840" stroke="url(#leg4)" stroke-width="32" stroke-linecap="round"/>
+    <path d="M660 190 L790 810" stroke="url(#leg4)" stroke-width="32" stroke-linecap="round"/>
+    <rect x="520" y="340" width="160" height="46" rx="18" fill="#0f1212"/>
+    <rect x="548" y="120" width="104" height="130" rx="30" fill="#0e1111"/>
+    <rect x="566" y="138" width="68" height="34" rx="12" fill="url(#gold)"/>
+    <circle cx="600" cy="210" r="22" fill="url(#gold)"/>
+    <circle cx="600" cy="210" r="10" fill="#111414"/>
+    <rect x="470" y="160" width="260" height="26" rx="13" fill="#0c0f0f"/>
+  </g>
+  <ellipse cx="600" cy="862" rx="320" ry="24" fill="#000" opacity="0.35"/>
+</svg>
