@@ -118,7 +118,7 @@ export function Header({ user, unreadCount = 0 }: { user: SessionUser | null; un
           {user ? (
             <>
               <Link
-                href="/notifications"
+                href="/dashboard"
                 className="relative hidden h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink transition-colors hover:border-ink/30 sm:inline-flex"
                 aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
               >
@@ -221,10 +221,10 @@ export function Header({ user, unreadCount = 0 }: { user: SessionUser | null; un
                       <primary.icon width={16} height={16} /> {primary.label}
                     </Link>
                   ) : null}
-                  <Link href="/orders" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-ink/80">
+                  <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-ink/80">
                     <Package width={16} height={16} /> Orders
                   </Link>
-                  <Link href="/notifications" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-ink/80">
+                  <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-ink/80">
                     <Bell width={16} height={16} /> Notifications {unreadCount > 0 ? `(${unreadCount})` : ""}
                   </Link>
                   <button

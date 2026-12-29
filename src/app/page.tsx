@@ -202,7 +202,7 @@ export default async function HomePage() {
               title="Verified camera shops"
               description="Shops are checked by LensMarket administrators before they receive a verified badge and can publish listings."
               action={
-                <Link href="/register/shop" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-brand-strong">
+                <Link href="/register?role=shop" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-brand-strong">
                   Register your shop <ArrowRight width={15} height={15} />
                 </Link>
               }
@@ -332,10 +332,10 @@ export default async function HomePage() {
                 Your first listing creates a permanent equipment record with a unique equipment ID.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link href="/register/photographer" className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-ink hover:bg-brand-strong">
+                <Link href="/register?role=photographer" className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-ink hover:bg-brand-strong">
                   <Camera width={16} height={16} /> Sell as a photographer
                 </Link>
-                <Link href="/register/shop" className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/5">
+                <Link href="/register?role=shop" className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/5">
                   <Store width={16} height={16} /> Register a camera shop
                 </Link>
               </div>

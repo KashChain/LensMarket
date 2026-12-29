@@ -46,8 +46,8 @@ export function Footer({ mode }: { mode: FooterModeProps }) {
             <li><Link href="/marketplace" className="hover:text-white">Browse all gear</Link></li>
             <li><Link href="/marketplace?condition=brand_new" className="hover:text-white">Brand new</Link></li>
             <li><Link href="/marketplace?condition=like_new" className="hover:text-white">Like new</Link></li>
-            <li><Link href="/register/shop" className="hover:text-white">Register a camera shop</Link></li>
-            <li><Link href="/register/photographer" className="hover:text-white">Sell as a photographer</Link></li>
+            <li><Link href="/register?role=shop" className="hover:text-white">Register a camera shop</Link></li>
+            <li><Link href="/register?role=photographer" className="hover:text-white">Sell as a photographer</Link></li>
           </ul>
         </div>
 
@@ -69,7 +69,7 @@ export function Footer({ mode }: { mode: FooterModeProps }) {
             <li><Link href="/register" className="hover:text-white">Create an account</Link></li>
             <li><Link href="/dashboard" className="hover:text-white">Dashboard</Link></li>
             <li><Link href="/cart" className="hover:text-white">Cart &amp; checkout</Link></li>
-            <li><Link href="/orders" className="hover:text-white">Your orders</Link></li>
+            <li><Link href="/dashboard" className="hover:text-white">Your orders</Link></li>
           </ul>
         </div>
       </div>
