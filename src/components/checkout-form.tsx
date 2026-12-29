@@ -62,16 +62,22 @@ export function CheckoutForm({ phone }: { phone: string }) {
           <h2 className="font-display text-xl font-bold text-ink">Payment method</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="rounded-xl border border-line p-4">
-              <input type="radio" name="payment_method" value="mpesa" defaultChecked className="mr-2" />
-              <span className="inline-flex items-center gap-2 text-sm font-bold text-ink"><Smartphone width={17} /> M-Pesa</span>
-              <span className="mt-1 block text-xs text-ink/55">Daraja STK Push in production; simulation in local mode.</span>
+              <input type="radio" name="payment_method" value="ckb" defaultChecked className="mr-2" />
+              <span className="inline-flex items-center gap-2 text-sm font-bold text-ink"><Wallet width={17} /> CKB</span>
+              <span className="mt-1 block text-xs text-ink/55">
+                Native CKB payment verified on-chain. Your receipt and ownership transfer are anchored on CKB. Recommended.
+              </span>
             </label>
             <label className="rounded-xl border border-line p-4">
-              <input type="radio" name="payment_method" value="ckb" className="mr-2" />
-              <span className="inline-flex items-center gap-2 text-sm font-bold text-ink"><Wallet width={17} /> CKB</span>
-              <span className="mt-1 block text-xs text-ink/55">Pay from a CKB-compatible wallet on the configured network.</span>
+              <input type="radio" name="payment_method" value="mpesa" className="mr-2" />
+              <span className="inline-flex items-center gap-2 text-sm font-bold text-ink"><Smartphone width={17} /> M-Pesa</span>
+              <span className="mt-1 block text-xs text-ink/55">Daraja STK Push in production; simulation in local mode. Your purchase is still anchored on CKB.</span>
             </label>
           </div>
+          <p className="mt-3 text-[11px] leading-relaxed text-ink/45">
+            CKB orders require the seller to have a verified CKB wallet linked. If the seller has not linked one yet,
+            choose M-Pesa where available.
+          </p>
         </section>
       </div>
 

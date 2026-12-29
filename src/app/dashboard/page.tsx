@@ -1,16 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireSessionUser } from "@/lib/auth";
+import { getCkbNetwork } from "@/lib/backend";
 import { listOrdersForUser } from "@/lib/services/orders";
+import { listUserWallets } from "@/lib/services/wallet";
 import { withStore } from "@/lib/store";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/constants";
 import { formatKes } from "@/lib/utils";
+import { WalletPanel } from "@/components/wallet-panel";
 
 export const metadata: Metadata = { title: "Buyer dashboard" };
 
 export default async function DashboardPage() {
   const user = await requireSessionUser("/dashboard");
-  const { buying } = await withStore((store) => listOrdersForUser(store, user.id));
+  const [{ buying }, wallets] = await Promise.all([
+    withStore((store) => listOrdersForUser(store, user.id)),
+    withStore((store) => listUserWallets(store, user.id)),
+  ]);
+  const network = getCkbNetwork();
 
   return (
     <div className="container-page py-8 sm:py-12">
@@ -20,6 +27,9 @@ export default async function DashboardPage() {
         <div className="card p-5"><p className="text-xs text-ink/50">Orders</p><p className="mt-1 font-display text-3xl font-bold">{buying.length}</p></div>
         <div className="card p-5"><p className="text-xs text-ink/50">Completed</p><p className="mt-1 font-display text-3xl font-bold">{buying.filter((o) => o.status === "completed").length}</p></div>
         <div className="card p-5"><p className="text-xs text-ink/50">In progress</p><p className="mt-1 font-display text-3xl font-bold">{buying.filter((o) => !["completed", "cancelled"].includes(o.status)).length}</p></div>
+      </div>
+      <div className="mt-8">
+        <WalletPanel wallets={wallets} network={network} />
       </div>
       <section className="mt-8">
         <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-xl font-bold text-ink">Recent orders</h2><Link href="/marketplace" className="text-sm font-semibold text-brand-strong">Continue shopping</Link></div>

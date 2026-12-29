@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { requireRoleUser } from "@/lib/auth";
+import { getAnchorMode, getCkbNetwork } from "@/lib/backend";
 import { getAdminDashboardData } from "@/lib/services/admin";
 import { withStore } from "@/lib/store";
 import { formatKes } from "@/lib/utils";
+import { AdminAnchorQueue } from "@/components/admin-anchor-queue";
 
 export const metadata: Metadata = { title: "Administrator dashboard" };
 
@@ -10,6 +12,8 @@ export default async function AdminPage() {
   const user = await requireRoleUser(["admin"], "/admin");
   const data = await withStore((store) => getAdminDashboardData(store, user));
   const a = data.analytics;
+  const network = getCkbNetwork();
+  const anchorMode = getAnchorMode();
 
   return (
     <div className="container-page py-8 sm:py-12">
@@ -28,6 +32,10 @@ export default async function AdminPage() {
         ].map(([label, value]) => (
           <div key={String(label)} className="card p-5"><p className="text-xs text-ink/50">{label}</p><p className="mt-1 font-display text-2xl font-bold text-ink">{value}</p></div>
         ))}
+      </div>
+
+      <div className="mt-8">
+        <AdminAnchorQueue items={data.anchorQueue} network={network} anchorMode={anchorMode} />
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">

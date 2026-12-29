@@ -4,6 +4,7 @@ import type { DataStore } from "../store";
 import type {
   AnchorResult,
   AnchorStatus,
+  CkbNetwork,
   CkbTransactionRow,
   EquipmentRecordRow,
   MpesaTransactionRow,
@@ -222,9 +223,10 @@ export async function createEquipmentForProduct(
     recorded_at: now,
   };
   const recordHash = hashRecord(payload);
-  const anchor = await anchorHash("equipment", product.id, recordHash);
+  const recordId = newId();
+  const anchor = await anchorHash("equipment", recordId, recordHash);
   const record: EquipmentRecordRow = {
-    id: newId(),
+    id: recordId,
     equipment_id: product.equipment_id,
     product_id: product.id,
     model: product.model,
@@ -254,9 +256,10 @@ export async function createEquipmentForProduct(
     created_at: now,
   };
   const listedHash = hashRecord(listedPayload);
-  const listedAnchor = await anchorHash("ownership", record.id, listedHash);
+  const listedId = newId();
+  const listedAnchor = await anchorHash("ownership", listedId, listedHash);
   const listedEvent: OwnershipEventRow = {
-    id: newId(),
+    id: listedId,
     equipment_record_id: record.id,
     equipment_id: product.equipment_id,
     event_type: "listed",
@@ -474,48 +477,273 @@ export interface ReceiptVerification {
   orderStatus: OrderRow["status"] | null;
 }
 
-async function verifyLiveAnchorOnChain(
-  txHash: string,
-  expectedHash: string,
-): Promise<{ checked: boolean; verified: boolean | null; note: string }> {
+export interface AnchorChainCheck {
+  checked: boolean;
+  verified: boolean | null;
+  note: string;
+}
+
+interface AnchorCheckRequest {
+  status: AnchorStatus;
+  txHash: string | null;
+  expectedHash: string;
+  /** Human label for the hashed value, e.g. "receipt hash". */
+  label: string;
+  /** Human label for the thing itself, e.g. "receipt". */
+  subject: string;
+}
+
+/**
+ * Checks whether a SHA-256 hex hash is embedded in raw CKB transaction output
+ * data. Anchors embed the hash as UTF-8 text (hex-encoded inside the data
+ * field), while raw-bytes anchors contain the hash hex directly. Both forms
+ * are recognised; hex encoding the literal hash as text (the earlier bug)
+ * would never match because CKB returns outputsData as hex bytes.
+ */
+export function anchorDataContainsHash(outputsData: unknown, expectedHash: string): boolean {
+  const needle = expectedHash.trim().toLowerCase().replace(/^0x/, "");
+  if (!/^[0-9a-f]+$/.test(needle)) return false;
+  const encodedNeedle = Buffer.from(needle, "utf8").toString("hex");
+  const entries = Array.isArray(outputsData) ? outputsData : [outputsData];
+  for (const entry of entries) {
+    if (typeof entry !== "string" || entry.length === 0) continue;
+    const hex = entry.toLowerCase().replace(/^0x/, "");
+    if (!/^[0-9a-f]*$/.test(hex) || hex.length % 2 !== 0) continue;
+    if (hex.includes(encodedNeedle)) return true;
+    if (hex.includes(needle)) return true;
+    if (Buffer.from(hex, "hex").toString("utf8").toLowerCase().includes(needle)) return true;
+  }
+  return false;
+}
+
+function unverifiedAnchorCheck(request: AnchorCheckRequest): AnchorChainCheck | null {
+  if (request.status === "confirmed" && request.txHash) return null;
+  if (request.status === "confirmed") {
+    return {
+      checked: false,
+      verified: null,
+      note: `This ${request.subject} is marked as anchored, but no CKB transaction hash was recorded.`,
+    };
+  }
+  if (request.status === "submitted") {
+    // A submitted anchor still has a real transaction hash, so it is re-checked
+    // against the node: it may have been committed (or rejected) since it was
+    // recorded. Without a hash there is nothing to look up.
+    if (request.txHash) return null;
+    return {
+      checked: false,
+      verified: null,
+      note: `The anchor transaction for this ${request.subject} was submitted, but its transaction hash is missing.`,
+    };
+  }
+  if (request.status === "simulated") {
+    return {
+      checked: false,
+      verified: null,
+      note: `Simulated anchor (development). This ${request.subject} was never broadcast to CKB; the anchor transaction hash is a placeholder, not a real transaction.`,
+    };
+  }
+  if (request.status === "failed") {
+    return {
+      checked: false,
+      verified: null,
+      note: `The on-chain anchor attempt for this ${request.subject} failed. Its ${request.label} is stored off-chain only.`,
+    };
+  }
+  return {
+    checked: false,
+    verified: null,
+    note: `This ${request.subject} is stored off-chain only (unanchored). Its ${request.label} is not recorded on CKB.`,
+  };
+}
+
+/**
+ * Re-checks one or more anchor records against the CKB node. Confirmed and
+ * submitted anchors with a transaction hash are fetched, so a broadcast that
+ * has since committed (or been rejected) is reported truthfully. Unanchored,
+ * simulated and failed records get an explanatory note and never count as
+ * verified. A single client is opened and all transactions are queried in
+ * parallel.
+ */
+async function checkAnchorsOnChain(
+  requests: AnchorCheckRequest[],
+  network: CkbNetwork = getCkbNetwork(),
+): Promise<AnchorChainCheck[]> {
+  const results: Array<AnchorChainCheck | null> = requests.map((request) => unverifiedAnchorCheck(request));
+  const pending = requests
+    .map((request, index) => ({ request, index }))
+    .filter(({ index }) => results[index] === null);
+  if (pending.length === 0) return results as AnchorChainCheck[];
+
   try {
     const { ccc } = await import("@ckb-ccc/shell");
-    const network = getCkbNetwork();
     const owner = network === "mainnet" ? ccc.ClientPublicMainnet.open() : ccc.ClientPublicTestnet.open();
     try {
-      const response = await owner.value.getTransaction(txHash);
-      if (!response || response.status !== "committed") {
-        return {
-          checked: true,
-          verified: false,
-          note: `Transaction ${txHash.slice(0, 14)}… is not committed on CKB ${network} yet.`,
-        };
-      }
-      const raw = response.transaction;
-      let outputsData: unknown = (raw as { outputsData?: unknown }).outputsData;
-      if (!outputsData) {
-        const inner = (raw as { transaction?: { outputsData?: unknown } }).transaction;
-        outputsData = inner?.outputsData;
-      }
-      const serialized = JSON.stringify(outputsData ?? []).toLowerCase();
-      const present = serialized.includes(expectedHash.toLowerCase().replace(/^0x/, ""));
-      return {
-        checked: true,
-        verified: present,
-        note: present
-          ? `The receipt hash was found in committed CKB ${network} transaction data.`
-          : `The transaction is committed on CKB ${network}, but the receipt hash was not found in its output data.`,
-      };
+      await Promise.all(
+        pending.map(async ({ request, index }) => {
+          const txHash = request.txHash ?? "";
+          if (!/^0x[0-9a-f]{64}$/i.test(txHash)) {
+            results[index] = {
+              checked: false,
+              verified: false,
+              note: `The recorded anchor transaction hash for this ${request.subject} is not a valid CKB transaction hash.`,
+            };
+            return;
+          }
+          try {
+            const response = await owner.value.getTransaction(txHash);
+            if (!response) {
+              results[index] = classifyAnchorTxResponse({
+                txHash,
+                found: false,
+                status: null,
+                hashPresent: null,
+                network,
+                label: request.label,
+                subject: request.subject,
+                recordedStatus: request.status,
+              });
+              return;
+            }
+            const raw = response.transaction as {
+              outputsData?: unknown;
+              transaction?: { outputsData?: unknown };
+            };
+            const outputsData = raw.outputsData ?? raw.transaction?.outputsData;
+            results[index] = classifyAnchorTxResponse({
+              txHash,
+              found: true,
+              status: response.status as AnchorTxStatus,
+              hashPresent:
+                response.status === "committed" && outputsData !== undefined && outputsData !== null
+                  ? anchorDataContainsHash(outputsData, request.expectedHash)
+                  : null,
+              network,
+              label: request.label,
+              subject: request.subject,
+              recordedStatus: request.status,
+            });
+          } catch (error) {
+            results[index] = {
+              checked: false,
+              verified: null,
+              note: `Could not re-check the anchor on CKB ${network}: ${(error as Error).message}`,
+            };
+          }
+        }),
+      );
     } finally {
       await owner.dispose();
     }
   } catch (error) {
+    const note = `Could not reach a CKB ${network} node to re-check the anchor: ${(error as Error).message}`;
+    for (const { index } of pending) {
+      results[index] = { checked: false, verified: null, note };
+    }
+  }
+  return results as AnchorChainCheck[];
+}
+
+function localAnchorCheck(request: AnchorCheckRequest, network: CkbNetwork): AnchorChainCheck {
+  const known = unverifiedAnchorCheck(request);
+  if (known) return known;
+  if (request.status === "submitted") {
     return {
       checked: false,
       verified: null,
-      note: `Could not reach a CKB ${getCkbNetwork()} node to re-check the anchor: ${(error as Error).message}`,
+      note: `Anchor transaction ${request.txHash?.slice(0, 14)}… for this ${request.subject} was broadcast to CKB ${network} and is awaiting confirmation.`,
     };
   }
+  return {
+    checked: false,
+    verified: null,
+    note: `Recorded as anchored on CKB ${network}. Open the verification page to re-check the committed transaction.`,
+  };
+}
+
+export type AnchorTxStatus = "sent" | "pending" | "proposed" | "committed" | "unknown" | "rejected";
+
+export interface AnchorTxObservation {
+  txHash: string;
+  /** True when the CKB node returned a transaction for this hash. */
+  found: boolean;
+  /** Status reported by the node; null when the transaction was not found. */
+  status: AnchorTxStatus | null;
+  /** Result of looking for the hash in the transaction output data; null when it could not be read. */
+  hashPresent: boolean | null;
+  network: CkbNetwork;
+  /** Human label for the hashed value, e.g. "receipt hash". */
+  label: string;
+  /** Human label for the thing itself, e.g. "receipt". */
+  subject: string;
+  /** Anchor status stored on the record, used to explain a stale status. */
+  recordedStatus?: AnchorStatus;
+}
+
+/**
+ * Turns one CKB node observation into a verification result. Only a committed
+ * transaction whose output data contains the expected hash counts as verified;
+ * pending, rejected, missing and unreadable transactions never do.
+ */
+export function classifyAnchorTxResponse(observation: AnchorTxObservation): AnchorChainCheck {
+  const { txHash, found, status, hashPresent, network, label, subject, recordedStatus } = observation;
+  const short = `${txHash.slice(0, 14)}…`;
+
+  if (!found) {
+    return {
+      checked: true,
+      verified: null,
+      note: `Transaction ${short} was not found on CKB ${network}. It may have been rejected, dropped, or not indexed yet, so this ${subject} is not confirmed on chain.`,
+    };
+  }
+
+  if (status === "committed") {
+    if (hashPresent === true) {
+      const stale =
+        recordedStatus === "submitted"
+          ? " The stored record still says submitted; refresh the anchor status to update it."
+          : "";
+      return {
+        checked: true,
+        verified: true,
+        note: `The ${label} was found in committed CKB ${network} transaction data.${stale}`,
+      };
+    }
+    if (hashPresent === false) {
+      return {
+        checked: true,
+        verified: false,
+        note: `The transaction is committed on CKB ${network}, but the ${label} was not found in its output data.`,
+      };
+    }
+    return {
+      checked: false,
+      verified: null,
+      note: `The transaction is committed on CKB ${network}, but its output data could not be read.`,
+    };
+  }
+
+  if (status === "rejected") {
+    return {
+      checked: true,
+      verified: false,
+      note: `CKB ${network} rejected transaction ${short}. Nothing was anchored for this ${subject}.`,
+    };
+  }
+
+  if (status === "sent" || status === "pending" || status === "proposed") {
+    return {
+      checked: true,
+      verified: null,
+      note: `Transaction ${short} is ${status} on CKB ${network}, not committed yet. This ${subject} is not confirmed on chain.`,
+    };
+  }
+
+  return {
+    checked: false,
+    verified: null,
+    note: `Transaction ${short} has an unknown status on CKB ${network}, so this ${subject} cannot be confirmed on chain.`,
+  };
 }
 
 export async function verifyReceiptByCode(store: DataStore, rawQuery: string): Promise<ReceiptVerification> {
@@ -570,34 +798,15 @@ export async function verifyReceiptByCode(store: DataStore, rawQuery: string): P
   const recomputedHash = hashRecord(receipt.payload);
   const matches = recomputedHash === receipt.receipt_hash;
 
-  let chain: ReceiptVerification["chain"];
-  if (receipt.anchor_status === "confirmed" && receipt.anchor_tx_hash) {
-    chain = await verifyLiveAnchorOnChain(receipt.anchor_tx_hash, receipt.receipt_hash);
-  } else if (receipt.anchor_status === "submitted" && receipt.anchor_tx_hash) {
-    chain = {
-      checked: false,
-      verified: null,
-      note: `Anchor transaction ${receipt.anchor_tx_hash.slice(0, 14)}… was broadcast and is awaiting confirmation.`,
-    };
-  } else if (receipt.anchor_status === "simulated") {
-    chain = {
-      checked: false,
-      verified: null,
-      note: "Simulated anchor (development). This receipt was never broadcast to CKB; the anchor hash is a placeholder, not a real transaction.",
-    };
-  } else if (receipt.anchor_status === "failed") {
-    chain = {
-      checked: false,
-      verified: null,
-      note: "The on-chain anchor attempt failed. The receipt hash is stored off-chain only.",
-    };
-  } else {
-    chain = {
-      checked: false,
-      verified: null,
-      note: "This receipt is stored off-chain only (unanchored). Its hash is not recorded on CKB.",
-    };
-  }
+  const [chain] = await checkAnchorsOnChain([
+    {
+      status: receipt.anchor_status,
+      txHash: receipt.anchor_tx_hash,
+      expectedHash: receipt.receipt_hash,
+      label: "receipt hash",
+      subject: "receipt",
+    },
+  ]);
 
   return {
     query,
@@ -612,6 +821,194 @@ export async function verifyReceiptByCode(store: DataStore, rawQuery: string): P
     chain,
     paymentConfirmed: payment?.status === "successful",
     orderStatus: order?.status ?? null,
+  };
+}
+
+/* ------------------------- Equipment verification ------------------------ */
+
+export interface OwnershipEventVerification {
+  event: OwnershipEventRow;
+  from_name: string | null;
+  to_name: string | null;
+  order_number: string | null;
+  integrity: {
+    recomputedHash: string;
+    matches: boolean;
+    chainLinkMatches: boolean;
+    recordHashMatches: boolean;
+    expectedPreviousHash: string | null;
+  };
+  chain: AnchorChainCheck;
+}
+
+export interface EquipmentVerification {
+  query: string;
+  found: boolean;
+  record: EquipmentRecordRow | null;
+  product: ProductRow | null;
+  categoryName: string | null;
+  currentOwnerName: string | null;
+  events: OwnershipEventVerification[];
+  recordIntegrity: { recomputedHash: string | null; matches: boolean };
+  recordChain: AnchorChainCheck;
+  /** True when the equipment record and the whole ownership chain pass every integrity check. */
+  chainIntact: boolean;
+}
+
+/**
+ * Verifies an equipment record by equipment ID, record hash, record ID or the
+ * hash/ID of one of its ownership events. Recomputes every stored hash from
+ * its canonical payload, checks the previous_event_hash chain, and (unless
+ * disabled) re-checks confirmed anchors against the CKB node.
+ */
+export async function verifyEquipmentById(
+  store: DataStore,
+  rawQuery: string,
+  options: { checkChain?: boolean } = {},
+): Promise<EquipmentVerification> {
+  const query = rawQuery.trim();
+  const empty: EquipmentVerification = {
+    query,
+    found: false,
+    record: null,
+    product: null,
+    categoryName: null,
+    currentOwnerName: null,
+    events: [],
+    recordIntegrity: { recomputedHash: null, matches: false },
+    recordChain: { checked: false, verified: null, note: "" },
+    chainIntact: false,
+  };
+  if (!query) return empty;
+
+  const [records, allEvents] = await Promise.all([
+    store.all("equipment_records"),
+    store.all("ownership_events"),
+  ]);
+  const needle = query.toLowerCase();
+  let record =
+    records.find(
+      (row) =>
+        row.equipment_id.toLowerCase() === needle ||
+        row.record_hash.toLowerCase() === needle ||
+        row.id.toLowerCase() === needle,
+    ) ?? null;
+  if (!record) {
+    const viaEvent = allEvents.find(
+      (row) => row.event_hash.toLowerCase() === needle || row.id.toLowerCase() === needle,
+    );
+    if (viaEvent) {
+      record =
+        records.find((row) => row.id === viaEvent.equipment_record_id) ??
+        records.find((row) => row.equipment_id === viaEvent.equipment_id) ??
+        null;
+    }
+  }
+  if (!record) return empty;
+
+  const [products, categories, users, individuals, businesses, orders] = await Promise.all([
+    store.all("products"),
+    store.all("categories"),
+    store.all("users"),
+    store.all("individual_profiles"),
+    store.all("business_profiles"),
+    store.all("orders"),
+  ]);
+  const product = products.find((row) => row.id === record.product_id) ?? null;
+  const categoryName = categories.find((row) => row.id === record.category_id)?.name ?? null;
+
+  const businessNames = new Map(businesses.map((row) => [row.user_id, row.business_name]));
+  const individualNames = new Map(individuals.map((row) => [row.user_id, row.display_name]));
+  const userNames = new Map(users.map((row) => [row.id, row.full_name]));
+  const orderNumbers = new Map(orders.map((row) => [row.id, row.order_number]));
+  const nameFor = (userId: string | null | undefined): string | null => {
+    if (!userId) return null;
+    return businessNames.get(userId) ?? individualNames.get(userId) ?? userNames.get(userId) ?? null;
+  };
+
+  const recordRecomputed = hashRecord(record.record_payload);
+  const recordMatches = recordRecomputed === record.record_hash;
+
+  const sortedEvents = allEvents
+    .filter(
+      (event) =>
+        event.equipment_record_id === record.id || event.equipment_id === record.equipment_id,
+    )
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+
+  const requests: AnchorCheckRequest[] = [
+    {
+      status: record.anchor_status,
+      txHash: record.anchor_tx_hash,
+      expectedHash: record.record_hash,
+      label: "equipment record hash",
+      subject: "equipment record",
+    },
+    ...sortedEvents.map((event) => ({
+      status: event.anchor_status,
+      txHash: event.anchor_tx_hash,
+      expectedHash: event.event_hash,
+      label: "ownership event hash",
+      subject: "ownership event",
+    })),
+  ];
+  const network = getCkbNetwork();
+  const checks =
+    options.checkChain === false
+      ? requests.map((request) => localAnchorCheck(request, network))
+      : await checkAnchorsOnChain(requests, network);
+  const recordChain = checks[0];
+  const eventChains = checks.slice(1);
+
+  const events: OwnershipEventVerification[] = sortedEvents.map((event, index) => {
+    const recomputedHash = hashRecord(event.payload);
+    const expectedPreviousHash = index === 0 ? null : sortedEvents[index - 1].event_hash;
+    const payload = event.payload as {
+      previous_event_hash?: unknown;
+      record_hash?: unknown;
+    };
+    const actualPreviousHash =
+      typeof payload.previous_event_hash === "string" ? payload.previous_event_hash : null;
+    const payloadRecordHash = typeof payload.record_hash === "string" ? payload.record_hash : null;
+    return {
+      event,
+      from_name: nameFor(event.from_user_id),
+      to_name: nameFor(event.to_user_id),
+      order_number: event.order_id ? orderNumbers.get(event.order_id) ?? null : null,
+      integrity: {
+        recomputedHash,
+        matches: recomputedHash === event.event_hash,
+        chainLinkMatches: actualPreviousHash === expectedPreviousHash,
+        recordHashMatches: payloadRecordHash === record.record_hash,
+        expectedPreviousHash,
+      },
+      chain: eventChains[index],
+    };
+  });
+
+  // A record with no ownership events has no chain to verify, so it cannot be
+  // reported as intact even when its own hash matches.
+  const chainIntact =
+    recordMatches &&
+    events.length > 0 &&
+    events.every(
+      (entry) =>
+        entry.integrity.matches &&
+        entry.integrity.chainLinkMatches &&
+        entry.integrity.recordHashMatches,
+    );
+
+  return {
+    query,
+    found: true,
+    record,
+    product,
+    categoryName,
+    currentOwnerName: nameFor(record.current_owner_id),
+    events,
+    recordIntegrity: { recomputedHash: recordRecomputed, matches: recordMatches },
+    recordChain,
+    chainIntact,
   };
 }
 

@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireRoleUser } from "@/lib/auth";
+import { getCkbNetwork } from "@/lib/backend";
 import { listOrdersForUser } from "@/lib/services/orders";
 import { listSellerProducts } from "@/lib/services/seller";
+import { listUserWallets } from "@/lib/services/wallet";
 import { withStore } from "@/lib/store";
 import { formatKes } from "@/lib/utils";
 import { ORDER_STATUS_LABELS } from "@/lib/constants";
+import { WalletPanel } from "@/components/wallet-panel";
 
 export const metadata: Metadata = { title: "Seller studio" };
 
 export default async function SellerPage() {
   const user = await requireRoleUser(["photographer", "camera_shop"], "/seller");
-  const [products, orders] = await Promise.all([
+  const [products, orders, wallets] = await Promise.all([
     withStore((store) => listSellerProducts(store, user.id)),
     withStore((store) => listOrdersForUser(store, user.id)),
+    withStore((store) => listUserWallets(store, user.id)),
   ]);
+  const network = getCkbNetwork();
 
   const canSell = user.role === "photographer" || user.shop_verification_status === "verified";
 
@@ -56,21 +61,24 @@ export default async function SellerPage() {
             </div>
           )}
         </section>
-        <aside>
-          <h2 className="mb-4 font-display text-xl font-bold text-ink">Incoming orders</h2>
-          {orders.selling.length === 0 ? (
-            <div className="card p-6 text-center text-sm text-ink/55">No incoming orders.</div>
-          ) : (
-            <div className="space-y-3">
-              {orders.selling.slice(0, 8).map((order) => (
-                <Link key={order.id} href={`/orders/${order.id}`} className="card block p-4 hover:border-ink/30">
-                  <p className="font-mono text-[11px] text-ink/50">{order.order_number}</p>
-                  <p className="mt-1 text-sm font-bold text-ink">{order.items[0]?.title_snapshot ?? "LensMarket order"}</p>
-                  <div className="mt-2 flex justify-between text-xs"><span className="text-ink/50">{ORDER_STATUS_LABELS[order.status]}</span><span className="font-bold text-ink">{formatKes(order.total_kes)}</span></div>
-                </Link>
-              ))}
-            </div>
-          )}
+        <aside className="space-y-6">
+          <WalletPanel wallets={wallets} network={network} />
+          <div>
+            <h2 className="mb-4 font-display text-xl font-bold text-ink">Incoming orders</h2>
+            {orders.selling.length === 0 ? (
+              <div className="card p-6 text-center text-sm text-ink/55">No incoming orders.</div>
+            ) : (
+              <div className="space-y-3">
+                {orders.selling.slice(0, 8).map((order) => (
+                  <Link key={order.id} href={`/orders/${order.id}`} className="card block p-4 hover:border-ink/30">
+                    <p className="font-mono text-[11px] text-ink/50">{order.order_number}</p>
+                    <p className="mt-1 text-sm font-bold text-ink">{order.items[0]?.title_snapshot ?? "LensMarket order"}</p>
+                    <div className="mt-2 flex justify-between text-xs"><span className="text-ink/50">{ORDER_STATUS_LABELS[order.status]}</span><span className="font-bold text-ink">{formatKes(order.total_kes)}</span></div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         </aside>
       </div>
     </div>
